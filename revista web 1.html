@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TezLap — Conectando datos, creando contexto</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #1a2110; --paper: #f8faf4; --paper2: #eef2e8;
+  --green1: #3a6b2a; --green2: #5a9040; --green3: #8ab86e; --green4: #c4ddb0;
+  --accent: #c8391b; --blue: #1b5fc8; --amber: #b87a00;
+  --muted: #5a6650; --border: rgba(58,107,42,0.15);
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'DM Sans', sans-serif; --mono: 'Space Grotesk', sans-serif;
+}
+body { font-family: var(--sans); background: var(--paper); color: var(--ink); overflow-x: hidden; }
+
+.topbar { background: var(--green1); color: #fff; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; padding: 6px 40px; }
+.topbar a { color: rgba(255,255,255,0.75); text-decoration: none; margin-left: 16px; }
+.topbar a:hover { color: #fff; }
+
+.masthead { background: var(--paper); border-bottom: 3px double var(--green1); padding: 22px 40px 18px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.logo-wrap { display: flex; flex-direction: column; gap: 3px; }
+.edition-tag { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--green2); border-left: 2px solid var(--green2); padding-left: 8px; margin-bottom: 4px; }
+.logo { font-family: var(--mono); font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -2px; display: flex; align-items: flex-end; }
+.logo-tez { color: var(--green1); }
+.logo-lap { color: var(--paper); background: var(--green1); padding: 0 8px 2px; border-radius: 4px; margin-left: 2px; line-height: 1.08; }
+.logo-dot { color: var(--green2); font-size: 56px; line-height: .9; margin-left: 1px; }
+.tagline { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); padding-left: 2px; }
+.masthead-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.masthead-stats { display: flex; gap: 24px; }
+.stat-pill .num { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--green1); line-height: 1; }
+.stat-pill .lbl { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.masthead-actions { display: flex; gap: 8px; }
+.btn { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 18px; border-radius: 3px; cursor: pointer; border: none; transition: opacity .15s, transform .1s; text-decoration: none; display: inline-block; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--green1); color: #fff; }
+.btn-primary:hover { opacity: .85; }
+.btn-outline { background: transparent; color: var(--green1); border: 1.5px solid var(--green1); }
+.btn-outline:hover { background: var(--green1); color: #fff; }
+
+nav { background: var(--green1); padding: 0 40px; display: flex; align-items: center; }
+nav a { font-size: 11.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.75); text-decoration: none; padding: 13px 15px; border-bottom: 3px solid transparent; transition: color .15s, border-color .15s; }
+nav a.active, nav a:hover { color: #fff; border-bottom-color: var(--green3); }
+.nav-right { margin-left: auto; }
+.search-bar { border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.12); color: #fff; border-radius: 2px; padding: 6px 12px; font-family: var(--sans); font-size: 12px; width: 180px; outline: none; }
+.search-bar::placeholder { color: rgba(255,255,255,0.5); }
+
+.ticker { background: var(--green2); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; display: flex; align-items: center; overflow: hidden; height: 28px; }
+.ticker-label { background: rgba(0,0,0,0.2); padding: 0 14px; height: 100%; display: flex; align-items: center; flex-shrink: 0; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
+.ticker-track { flex: 1; overflow: hidden; }
+.ticker-items { display: flex; animation: tickerScroll 30s linear infinite; white-space: nowrap; }
+.ticker-items span { padding: 0 28px; }
+.ticker-items span::before { content: '◆'; margin-right: 28px; opacity: .5; font-size: 8px; }
+@keyframes tickerScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.alert-banner { background: #fff8e6; border-bottom: 2px solid var(--amber); padding: 11px 40px; display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.alert-badge { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; background: var(--amber); color: #fff; padding: 2px 8px; border-radius: 2px; flex-shrink: 0; }
+
+.hero { display: grid; grid-template-columns: 1fr 330px; border-bottom: 1px solid var(--border); }
+.hero-main { position: relative; background: var(--green1); min-height: 430px; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px; overflow: hidden; }
+.hero-pattern { position: absolute; inset: 0; background: repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(255,255,255,0.02) 40px,rgba(255,255,255,0.02) 80px); }
+.hero-accent { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg,var(--green3),var(--green2),var(--green4)); }
+.hero-cat { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--green3); position: relative; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.hero-cat::before { content: ''; display: block; width: 24px; height: 2px; background: var(--green3); }
+.hero-title { font-family: var(--serif); font-size: 40px; font-weight: 900; line-height: 1.1; color: #fff; position: relative; margin-bottom: 14px; max-width: 540px; }
+.hero-excerpt { font-size: 14px; color: rgba(255,255,255,0.72); position: relative; max-width: 480px; line-height: 1.65; margin-bottom: 20px; }
+.hero-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; position: relative; }
+.tag { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 10px; border-radius: 2px; }
+.tag-green { background: var(--green2); color: #fff; }
+.tag-outline { border: 1px solid rgba(255,255,255,0.35); color: rgba(255,255,255,0.75); }
+.hero-meta { position: relative; display: flex; gap: 14px; font-size: 11px; color: rgba(255,255,255,0.45); align-items: center; }
+
+.hero-sidebar { border-left: 1px solid var(--border); background: #fff; display: flex; flex-direction: column; }
+.hero-sidebar-title { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); padding: 12px 16px 10px; border-bottom: 2px solid var(--green1); background: var(--paper2); }
+.s-article { display: flex; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; }
+.s-article:hover { background: var(--paper2); }
+.s-img { width: 60px; height: 48px; flex-shrink: 0; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.s-cat { font-size: 9px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 3px; }
+.s-title { font-family: var(--serif); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.s-meta { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+.ad-banner { border-bottom: 1px solid var(--border); padding: 13px 40px; background: var(--paper2); display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ad-badge { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--border); padding: 2px 6px; flex-shrink: 0; }
+.ad-box { background: var(--green1); border-radius: 3px; padding: 13px 28px; display: flex; align-items: center; gap: 22px; max-width: 860px; width: 100%; }
+.ad-logo { font-family: var(--serif); font-size: 19px; font-weight: 900; color: #fff; flex-shrink: 0; }
+.ad-copy { flex: 1; }
+.ad-copy p { font-size: 12.5px; color: rgba(255,255,255,0.8); line-height: 1.4; }
+.ad-copy strong { color: #fff; font-size: 14px; display: block; margin-bottom: 2px; }
+.btn-ad { background: #fff; color: var(--green1); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 7px 16px; border-radius: 2px; flex-shrink: 0; cursor: pointer; border: none; text-transform: uppercase; white-space: nowrap; }
+
+.content-area { max-width: 1200px; margin: 0 auto; padding: 36px 40px; display: grid; grid-template-columns: 1fr 296px; gap: 44px; }
+
+.section-label { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--green1); padding-bottom: 8px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; }
+.section-label a { font-size: 10px; color: var(--green2); text-decoration: none; }
+
+.sat-section { background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 20px; margin-bottom: 32px; }
+.sat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.sat-title { font-family: var(--serif); font-size: 17px; font-weight: 700; }
+.sat-live { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; background: var(--accent); padding: 2px 8px; border-radius: 2px; }
+.sat-zones { display: flex; flex-direction: column; gap: 10px; }
+.sat-zone { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 10px; }
+.sat-zone-name { font-size: 12px; font-weight: 500; }
+.sat-bar-wrap { background: var(--paper2); border-radius: 2px; height: 9px; overflow: hidden; }
+.sat-bar-fill { height: 100%; border-radius: 2px; }
+.sat-zone-pct { font-size: 11px; font-weight: 700; text-align: right; }
+.sat-note { font-size: 11px; color: var(--muted); margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+
+.articles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+.article-card { cursor: pointer; }
+.article-card:hover .article-card-title { color: var(--green1); }
+.article-img-placeholder { width: 100%; height: 174px; display: flex; align-items: center; justify-content: center; font-size: 44px; border-radius: 2px; margin-bottom: 12px; transition: transform .4s; }
+.article-card:hover .article-img-placeholder { transform: scale(1.03); }
+.article-cat { font-size: 9px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 5px; }
+.article-card-title { font-family: var(--serif); font-size: 16.5px; font-weight: 700; line-height: 1.3; margin-bottom: 7px; transition: color .15s; }
+.article-excerpt { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 8px; }
+.article-meta { font-size: 10px; color: var(--muted); display: flex; gap: 10px; }
+.article-meta span::before { content: '·'; margin-right: 10px; }
+.article-meta span:first-child::before { content: none; }
+
+.article-feature { margin-bottom: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 26px; cursor: pointer; }
+.article-feature:hover .article-card-title { color: var(--green1); }
+.article-feature .article-img-placeholder { height: 220px; margin-bottom: 0; }
+.article-feature .article-card-title { font-size: 21px; }
+
+.avisos-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 13px; }
+.aviso-card { border: 1px solid var(--border); border-radius: 3px; padding: 13px 15px; background: #fff; cursor: pointer; transition: box-shadow .15s, border-color .15s; position: relative; overflow: hidden; }
+.aviso-card:hover { border-color: var(--green2); box-shadow: 0 3px 14px rgba(58,107,42,0.12); }
+.aviso-stripe { position: absolute; top: 0; left: 0; width: 3px; height: 100%; }
+.aviso-cat { font-size: 9px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.aviso-title { font-family: var(--serif); font-size: 13.5px; font-weight: 700; line-height: 1.35; margin-bottom: 5px; }
+.aviso-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 9px; }
+.aviso-contact { font-size: 11px; font-weight: 600; color: var(--green2); }
+.aviso-price { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; color: var(--green1); background: var(--green4); padding: 2px 7px; border-radius: 2px; }
+
+.sidebar-box { margin-bottom: 26px; }
+.sidebar-section-label { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--green1); padding-bottom: 7px; margin-bottom: 13px; }
+.ad-widget { border-radius: 3px; overflow: hidden; margin-bottom: 11px; }
+.ad-widget-inner { padding: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.ad-widget-logo { font-family: var(--serif); font-size: 21px; font-weight: 900; }
+.ad-widget-tag { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: .75; }
+.ad-widget-headline { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.ad-widget-sub { font-size: 11px; opacity: .8; line-height: 1.5; }
+.notice-item { padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.notice-item:last-child { border-bottom: none; }
+.notice-item:hover .notice-title { color: var(--green1); }
+.notice-item-top { display: flex; justify-content: space-between; gap: 8px; }
+.notice-title { font-family: var(--serif); font-size: 13px; font-weight: 700; line-height: 1.3; transition: color .12s; }
+.notice-date { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.notice-source { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+.pub-section { background: var(--paper2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 38px 40px; }
+.pub-inner { max-width: 1200px; margin: 0 auto; }
+.pub-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 17px; margin-top: 20px; }
+.pub-card { background: #fff; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; transition: box-shadow .15s; cursor: pointer; }
+.pub-card:hover { box-shadow: 0 4px 18px rgba(58,107,42,0.12); }
+.pub-card-header { padding: 16px 16px 9px; display: flex; align-items: center; gap: 12px; }
+.pub-icon { width: 44px; height: 44px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.pub-card-name { font-family: var(--serif); font-size: 15px; font-weight: 700; }
+.pub-card-cat { font-size: 9px; color: var(--muted); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.pub-card-body { padding: 0 16px 13px; font-size: 12.5px; color: var(--muted); line-height: 1.6; flex: 1; }
+.pub-card-footer { padding: 9px 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.pub-contact { font-size: 11px; color: var(--ink); font-weight: 500; }
+.pub-sponsored { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--border); padding: 1px 5px; }
+
+.about-section { background: #fff; border-top: 1px solid var(--border); padding: 44px 40px; }
+.about-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.about-text h2 { font-family: var(--serif); font-size: 30px; font-weight: 900; margin-bottom: 14px; color: var(--green1); }
+.about-text p { font-size: 13.5px; color: var(--muted); line-height: 1.75; margin-bottom: 12px; }
+.about-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.about-stat { background: var(--paper2); border-radius: 4px; padding: 16px; text-align: center; }
+.about-stat .num { font-family: var(--mono); font-size: 26px; font-weight: 700; color: var(--green1); }
+.about-stat .lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+.submit-section { background: var(--green1); padding: 44px 40px; }
+.submit-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+.submit-header { grid-column: 1/-1; color: #fff; margin-bottom: 4px; }
+.submit-header h2 { font-family: var(--serif); font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+.submit-header p { font-size: 13px; color: rgba(255,255,255,0.55); }
+.submit-card { border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 24px 20px; color: #fff; cursor: pointer; transition: background .15s; }
+.submit-card:hover { background: rgba(255,255,255,0.08); }
+.submit-icon { font-size: 26px; margin-bottom: 10px; }
+.submit-title { font-family: var(--serif); font-size: 18px; font-weight: 700; margin-bottom: 7px; }
+.submit-desc { font-size: 12.5px; color: rgba(255,255,255,0.6); line-height: 1.6; margin-bottom: 14px; }
+.submit-price { font-size: 11px; color: var(--green3); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+
+footer { background: var(--ink); padding: 34px 40px 18px; color: rgba(255,255,255,0.45); }
+.footer-inner { max-width: 1200px; margin: 0 auto; }
+.footer-top { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 40px; padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px; }
+.footer-logo { font-family: var(--mono); font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.footer-logo span { background: var(--green2); padding: 0 6px 2px; border-radius: 3px; margin-left: 1px; }
+.footer-tagline { font-size: 10px; color: rgba(255,255,255,0.35); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 10px; }
+.footer-desc { font-size: 12px; line-height: 1.65; max-width: 280px; }
+.footer-col h4 { font-size: 9px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.65); margin-bottom: 12px; }
+.footer-col a { display: block; font-size: 12px; color: rgba(255,255,255,0.4); text-decoration: none; margin-bottom: 8px; transition: color .12s; }
+.footer-col a:hover { color: #fff; }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+.footer-bottom a { color: rgba(255,255,255,0.35); text-decoration: none; margin-left: 14px; }
+
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 4px; max-width: 540px; width: 90%; overflow: hidden; animation: modalIn .2s ease; }
+@keyframes modalIn { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-header { background: var(--green1); color: #fff; padding: 17px 22px; display: flex; justify-content: space-between; align-items: center; }
+.modal-header h3 { font-family: var(--serif); font-size: 19px; font-weight: 900; }
+.modal-close { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 22px; cursor: pointer; line-height: 1; }
+.modal-body { padding: 20px; }
+.form-row { margin-bottom: 13px; }
+.form-row label { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.form-row input, .form-row select, .form-row textarea { width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: 2px; font-family: var(--sans); font-size: 14px; outline: none; background: #fff; color: var(--ink); transition: border-color .15s; }
+.form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: var(--green2); }
+.form-row textarea { min-height: 82px; resize: vertical; }
+.form-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 6px; }
+.form-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span>Teziutlán, Puebla · Miércoles, 25 de Marzo 2026</span>
+  <div>
+    <a href="#" onclick="openModal('publicar')">Publicar anuncio</a>
+    <a href="#" onclick="openModal('reporte')">Reportar saturación</a>
+    <a href="#" onclick="openModal('suscribir')">Suscribirse</a>
+  </div>
+</div>
+
+<div class="ticker">
+  <span class="ticker-label">Alertas de zona</span>
+  <div class="ticker-track">
+    <div class="ticker-items">
+      <span>🔴 Mercado Hidalgo — Alta saturación · Hora pico: 10:00–13:00 hrs</span>
+      <span>🟡 Zona Centro — Saturación moderada · Ruta alterna: Av. Juárez</span>
+      <span>🟢 Plaza Cívica — Flujo normal en este momento</span>
+      <span>📢 TezLap: reporta tu zona y ayuda a tu comunidad</span>
+      <span>🔴 Mercado Hidalgo — Alta saturación · Hora pico: 10:00–13:00 hrs</span>
+      <span>🟡 Zona Centro — Saturación moderada · Ruta alterna: Av. Juárez</span>
+      <span>🟢 Plaza Cívica — Flujo normal en este momento</span>
+      <span>📢 TezLap: reporta tu zona y ayuda a tu comunidad</span>
+    </div>
+  </div>
+</div>
+
+<div class="masthead">
+  <div class="logo-wrap">
+    <div class="edition-tag">Plataforma Ciudadana · Teziutlán, Pue.</div>
+    <div class="logo"><span class="logo-tez">Tez</span><span class="logo-lap">Lap</span><span class="logo-dot">.</span></div>
+    <div class="tagline">Conectando datos, creando contexto</div>
+  </div>
+  <div class="masthead-right">
+    <div class="masthead-stats">
+      <div class="stat-pill"><div class="num">183</div><div class="lbl">Encuestados</div></div>
+      <div class="stat-pill"><div class="num">77%</div><div class="lbl">Impacto social</div></div>
+      <div class="stat-pill"><div class="num">3</div><div class="lbl">Zonas vigiladas</div></div>
+    </div>
+    <div class="masthead-actions">
+      <button class="btn btn-outline" onclick="openModal('reporte')">Reportar zona</button>
+      <button class="btn btn-primary" onclick="openModal('publicar')">Publicar anuncio</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <a href="#" class="active">Inicio</a>
+  <a href="#saturacion">Saturación</a>
+  <a href="#noticias">Noticias</a>
+  <a href="#publicidad">Directorio</a>
+  <a href="#avisos">Avisos</a>
+  <a href="#nosotros">Nosotros</a>
+  <div class="nav-right"><input type="text" class="search-bar" placeholder="Buscar en TezLap..."></div>
+</nav>
+
+<div class="alert-banner">
+  <span style="font-size:18px;">⚠️</span>
+  <span class="alert-badge">En tiempo real</span>
+  <span><strong style="color:var(--amber);">Mercado Hidalgo — saturación alta.</strong> Aglomeraciones reportadas por usuarios. Hora pico: 10:00–13:00 hrs. Considera rutas alternas.</span>
+  <a href="#saturacion" style="font-size:11px; font-weight:700; color:var(--green1); text-decoration:none; white-space:nowrap; margin-left:auto;">Ver mapa →</a>
+</div>
+
+<!-- HERO -->
+<div class="hero" id="noticias">
+  <div class="hero-main">
+    <div class="hero-pattern"></div>
+    <div class="hero-accent"></div>
+    <div class="hero-cat">Proyecto TezLap · Equipo 1</div>
+    <h1 class="hero-title">Una plataforma que transforma datos en soluciones para Teziutlán</h1>
+    <p class="hero-excerpt">Nacida de una investigación con 183 encuestados de la comunidad. El 77% identificó el comercio ambulante como factor que limita la movilidad. Nuestra respuesta: información, contexto y participación ciudadana.</p>
+    <div class="hero-tags">
+      <span class="tag tag-green">Movilidad urbana</span>
+      <span class="tag tag-outline">Comercio ambulante</span>
+      <span class="tag tag-outline">Datos locales</span>
+      <span class="tag tag-outline">Comunidad</span>
+    </div>
+    <div class="hero-meta"><span>Equipo 1 · TezLap</span><span>25 Mar 2026</span></div>
+  </div>
+  <div class="hero-sidebar">
+    <div class="hero-sidebar-title">Hallazgos del diagnóstico</div>
+    <div class="s-article">
+      <div class="s-img" style="background:#fff8e6;">📊</div>
+      <div>
+        <div class="s-cat" style="color:var(--amber);">Encuesta · 183 respuestas</div>
+        <div class="s-title">37.2% siente saturación alta por comercio ambulante en la zona</div>
+        <div class="s-meta">Escala 1–5 · Pregunta 1</div>
+      </div>
+    </div>
+    <div class="s-article">
+      <div class="s-img" style="background:#fdecea;">🚶</div>
+      <div>
+        <div class="s-cat" style="color:var(--accent);">Encuesta · 182 respuestas</div>
+        <div class="s-title">37.9% reporta obstaculización de la circulación peatonal</div>
+        <div class="s-meta">Escala 1–5 · Pregunta 2</div>
+      </div>
+    </div>
+    <div class="s-article">
+      <div class="s-img" style="background:#eef6ee;">🏞️</div>
+      <div>
+        <div class="s-cat" style="color:var(--green2);">Encuesta · 183 respuestas</div>
+        <div class="s-title">31.7% indica que el espacio recreativo está limitado</div>
+        <div class="s-meta">Escala 1–5 · Pregunta 3</div>
+      </div>
+    </div>
+    <div class="s-article" style="background:var(--paper2);">
+      <div class="s-img" style="background:var(--green4);">💡</div>
+      <div>
+        <div class="s-cat" style="color:var(--green1);">Oportunidad</div>
+        <div class="s-title">Plataforma con mapa interactivo y anuncios comunitarios para organizar el espacio</div>
+        <div class="s-meta">Propuesta de valor · Equipo 1</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ad Banner Mercado local -->
+<div class="ad-banner">
+  <span class="ad-badge">Publicidad</span>
+  <div class="ad-box">
+    <div class="ad-logo">🛒 Mercado San Miguel</div>
+    <div class="ad-copy">
+      <strong>Visítanos en horarios de menor afluencia — evita las horas pico</strong>
+      <p>Abrimos desde las 6:00 am. Más de 80 locales con productos frescos. Zona accesible con estacionamiento disponible.</p>
+    </div>
+    <button class="btn-ad" onclick="openModal('contacto')">Ver horarios</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content-area">
+  <main>
+
+    <!-- Saturación -->
+    <div id="saturacion">
+      <div class="section-label">
+        <span>Niveles de saturación · Teziutlán</span>
+        <a href="#" onclick="openModal('reporte')">+ Reportar zona</a>
+      </div>
+      <div class="sat-section">
+        <div class="sat-header">
+          <div class="sat-title">Zonas de comercio ambulante monitoreadas</div>
+          <span class="sat-live">En vivo</span>
+        </div>
+        <div class="sat-zones">
+          <div class="sat-zone"><span class="sat-zone-name">Mercado Hidalgo</span><div class="sat-bar-wrap"><div class="sat-bar-fill" style="width:85%;background:#c8391b;"></div></div><span class="sat-zone-pct" style="color:#c8391b;">85%</span></div>
+          <div class="sat-zone"><span class="sat-zone-name">Centro — Av. Principal</span><div class="sat-bar-wrap"><div class="sat-bar-fill" style="width:62%;background:var(--amber);"></div></div><span class="sat-zone-pct" style="color:var(--amber);">62%</span></div>
+          <div class="sat-zone"><span class="sat-zone-name">Mercado de Artesanías</span><div class="sat-bar-wrap"><div class="sat-bar-fill" style="width:55%;background:var(--amber);"></div></div><span class="sat-zone-pct" style="color:var(--amber);">55%</span></div>
+          <div class="sat-zone"><span class="sat-zone-name">Zona Escolar Norte</span><div class="sat-bar-wrap"><div class="sat-bar-fill" style="width:40%;background:var(--green2);"></div></div><span class="sat-zone-pct" style="color:var(--green2);">40%</span></div>
+          <div class="sat-zone"><span class="sat-zone-name">Plaza Cívica</span><div class="sat-bar-wrap"><div class="sat-bar-fill" style="width:27%;background:var(--green2);"></div></div><span class="sat-zone-pct" style="color:var(--green2);">27%</span></div>
+        </div>
+        <div class="sat-note">Datos basados en reportes ciudadanos · 25 Mar 2026, 9:00 am · <a href="#" style="color:var(--green2);">¿Cómo se calculan?</a></div>
+      </div>
+    </div>
+
+    <!-- Noticias -->
+    <div class="section-label" style="margin-top:4px;"><span>Noticias y contexto</span><a href="#">Ver todas →</a></div>
+    <div class="article-feature">
+      <div class="article-img-placeholder" style="background:var(--paper2); height:220px; font-size:60px; display:flex; align-items:center; justify-content:center;">🗺️</div>
+      <div>
+        <div class="article-cat" style="color:var(--green2);">Movilidad urbana</div>
+        <div class="article-card-title">Mapa interactivo de Teziutlán: cómo TezLap visualizará zonas de saturación en tiempo real</div>
+        <div class="article-excerpt">El módulo de mapa en desarrollo permitirá identificar de un vistazo las zonas con alta concentración y qué rutas alternas están disponibles.</div>
+        <div class="article-meta"><span>Equipo TezLap</span><span>25 Mar 2026</span><span>4 min</span></div>
+      </div>
+    </div>
+    <div class="articles-grid">
+      <div class="article-card">
+        <div class="article-img-placeholder" style="background:#fff8e6;">📋</div>
+        <div class="article-cat" style="color:var(--amber);">Diagnóstico</div>
+        <div class="article-card-title">El 77% de encuestados percibe impacto negativo del comercio ambulante</div>
+        <div class="article-excerpt">Hallazgos de 183 personas de Teziutlán revelan la magnitud del problema de saturación en espacios públicos.</div>
+        <div class="article-meta"><span>24 Mar 2026</span><span>3 min</span></div>
+      </div>
+      <div class="article-card">
+        <div class="article-img-placeholder" style="background:#eef6ee;">🧠</div>
+        <div class="article-cat" style="color:var(--green2);">Psicología aplicada</div>
+        <div class="article-card-title">Cómo TezLap aplica Maslow y Herzberg para guiar decisiones de movilidad</div>
+        <div class="article-excerpt">La plataforma responde a necesidades de seguridad, pertenencia y control del entorno. El sustento teórico detrás del diseño.</div>
+        <div class="article-meta"><span>23 Mar 2026</span><span>5 min</span></div>
+      </div>
+      <div class="article-card">
+        <div class="article-img-placeholder" style="background:#fdecea;">🏘️</div>
+        <div class="article-cat" style="color:var(--accent);">Comunidad</div>
+        <div class="article-card-title">No eliminar el comercio ambulante: mejorar su convivencia con el espacio público</div>
+        <div class="article-excerpt">La propuesta de valor de TezLap se centra en el impacto social positivo, organizando información para el beneficio de todos.</div>
+        <div class="article-meta"><span>22 Mar 2026</span><span>3 min</span></div>
+      </div>
+      <div class="article-card">
+        <div class="article-img-placeholder" style="background:#eef2fb;">👥</div>
+        <div class="article-cat" style="color:var(--blue);">Participación ciudadana</div>
+        <div class="article-card-title">Prueba social, disponibilidad y escasez: estrategias de persuasión de TezLap</div>
+        <div class="article-excerpt">Sesgos cognitivos usados éticamente para facilitar decisiones más rápidas y eficientes dentro de la plataforma.</div>
+        <div class="article-meta"><span>21 Mar 2026</span><span>4 min</span></div>
+      </div>
+    </div>
+
+    <!-- Avisos -->
+    <div id="avisos" style="margin-top:6px;">
+      <div class="section-label">
+        <span>Avisos y clasificados · Teziutlán</span>
+        <a href="#" onclick="openModal('aviso')">+ Publicar aviso →</a>
+      </div>
+      <div class="avisos-grid">
+        <div class="aviso-card">
+          <div class="aviso-stripe" style="background:var(--green2);"></div>
+          <div style="padding-left:8px;">
+            <div class="aviso-cat">Comercio local</div>
+            <div class="aviso-title">Tortillería La Esperanza — nuevo horario sin aglomeraciones</div>
+            <div class="aviso-desc">Abrimos desde las 6:00 am para que llegues antes de la hora pico. Tortilla artesanal, entrega a domicilio disponible.</div>
+            <div class="aviso-contact">📱 776-123-4567</div>
+          </div>
+        </div>
+        <div class="aviso-card">
+          <div class="aviso-stripe" style="background:var(--blue);"></div>
+          <div style="padding-left:8px;">
+            <div class="aviso-cat">Empleo</div>
+            <div class="aviso-title">Se busca repartidor con conocimiento de zonas de Teziutlán</div>
+            <div class="aviso-desc">Empresa de entregas locales. Rutas optimizadas. Se requiere motocicleta propia y experiencia en la ciudad.</div>
+            <div class="aviso-contact">✉ empleos@entregastez.mx</div>
+          </div>
+          <div class="aviso-price">$250/día</div>
+        </div>
+        <div class="aviso-card">
+          <div class="aviso-stripe" style="background:var(--accent);"></div>
+          <div style="padding-left:8px;">
+            <div class="aviso-cat">Inmuebles</div>
+            <div class="aviso-title">Local comercial en zona de baja saturación — Zona Escolar</div>
+            <div class="aviso-desc">45 m², acceso peatonal fluido, estacionamiento. Ideal para alimentos o servicios. Muy buen tráfico escolar.</div>
+            <div class="aviso-contact">📞 776-555-8800</div>
+          </div>
+          <div class="aviso-price">$6,500/mes</div>
+        </div>
+        <div class="aviso-card">
+          <div class="aviso-stripe" style="background:var(--amber);"></div>
+          <div style="padding-left:8px;">
+            <div class="aviso-cat">Servicios digitales</div>
+            <div class="aviso-title">Menús digitales con QR para puestos y negocios del mercado</div>
+            <div class="aviso-desc">Tus clientes ven tu oferta sin formarse. Código QR personalizado, actualización mensual incluida.</div>
+            <div class="aviso-contact">📱 776-900-1234</div>
+          </div>
+          <div class="aviso-price">$400</div>
+        </div>
+        <div class="aviso-card">
+          <div class="aviso-stripe" style="background:#534ab7;"></div>
+          <div style="padding-left:8px;">
+            <div class="aviso-cat">Comunidad</div>
+            <div class="aviso-title">Reunión vecinal — propuesta de ordenamiento de vendedores ambulantes</div>
+            <div class="aviso-desc">Jueves 27 de marzo, 6:00 pm. Explanada municipal. Todos bienvenidos.</div>
+            <div class="aviso-contact">Entrada libre · Colonia Centro</div>
+          </div>
+        </div>
+        <div class="aviso-card" style="border:1.5px dashed var(--border);background:var(--paper2);display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;">
+          <div>
+            <div style="font-size:26px;margin-bottom:8px;">📌</div>
+            <div style="font-family:var(--serif);font-size:14px;font-weight:700;margin-bottom:5px;">¿Tienes algo que anunciar?</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Llega a la comunidad de Teziutlán</div>
+            <button class="btn btn-primary" style="font-size:11px;padding:7px 14px;" onclick="openModal('aviso')">Publicar gratis</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-box">
+      <div class="sidebar-section-label">Alerta de zona ahora</div>
+      <div style="background:var(--green1);border-radius:4px;padding:15px;color:#fff;margin-bottom:13px;">
+        <div style="font-size:9px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:5px;">Mercado Hidalgo · 10:15 am</div>
+        <div style="font-size:20px;font-weight:700;font-family:var(--mono);margin-bottom:4px;">🔴 Alta saturación</div>
+        <div style="font-size:12px;opacity:.8;line-height:1.5;margin-bottom:11px;">Aglomeración activa. Ruta alterna recomendada: Av. Cuauhtémoc y Calle 2 Norte.</div>
+        <button class="btn" style="background:#fff;color:var(--green1);font-size:10px;padding:6px 12px;width:100%;" onclick="openModal('reporte')">Reportar actualización</button>
+      </div>
+    </div>
+
+    <div class="sidebar-box">
+      <div class="sidebar-section-label">Publicidad</div>
+      <div class="ad-widget" style="background:linear-gradient(135deg,#3a6b2a,#1a3d10);">
+        <div class="ad-widget-inner" style="color:#fff;">
+          <div class="ad-widget-logo">🌿 Farmacia Natura</div>
+          <div class="ad-widget-tag">Salud natural · Teziutlán</div>
+          <div class="ad-widget-headline">Vitaminas y herbolaria sin salir de casa</div>
+          <div class="ad-widget-sub">Entregamos a domicilio en toda la ciudad. Evita zonas saturadas.</div>
+          <button class="btn" style="background:#fff;color:var(--green1);font-size:10px;padding:6px 14px;margin-top:4px;" onclick="openModal('contacto')">Pedir ahora</button>
+        </div>
+      </div>
+      <div class="ad-widget" style="background:linear-gradient(135deg,#c8391b,#8a2010);">
+        <div class="ad-widget-inner" style="color:#fff;">
+          <div class="ad-widget-logo">🍜 Comedor Doña Lupita</div>
+          <div class="ad-widget-tag">Comida casera · Zona Norte</div>
+          <div class="ad-widget-headline">Almuerzo sin filas ni saturación del mercado</div>
+          <div class="ad-widget-sub">Menú del día $65. Zona de bajo tráfico. Estacionamiento disponible.</div>
+          <button class="btn" style="background:#fff;color:var(--accent);font-size:10px;padding:6px 14px;margin-top:4px;" onclick="openModal('contacto')">Ver menú</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-box">
+      <div class="sidebar-section-label">Avisos recientes</div>
+      <div class="notice-item"><div class="notice-item-top"><div class="notice-title">Carnicería La Sierra — entrega a domicilio disponible</div><div class="notice-date">Hoy</div></div><div class="notice-source">Comercio · Mercado Hidalgo</div></div>
+      <div class="notice-item"><div class="notice-item-top"><div class="notice-title">Zona Escolar Norte con flujo normal hasta mediodía</div><div class="notice-date">Hoy</div></div><div class="notice-source">Reporte ciudadano</div></div>
+      <div class="notice-item"><div class="notice-item-top"><div class="notice-title">Se renta puesto de mercado — turno matutino</div><div class="notice-date">Ayer</div></div><div class="notice-source">Inmuebles · $1,200/semana</div></div>
+      <div class="notice-item"><div class="notice-item-top"><div class="notice-title">Taller de emprendimiento para comerciantes locales</div><div class="notice-date">24 Mar</div></div><div class="notice-source">Educación · Gratuito</div></div>
+      <div class="notice-item"><div class="notice-item-top"><div class="notice-title">Nueva señalética instalada en zona ambulante centro</div><div class="notice-date">23 Mar</div></div><div class="notice-source">Aviso municipal</div></div>
+      <div style="margin-top:11px;"><button class="btn btn-outline" style="width:100%;font-size:11px;padding:8px;" onclick="openModal('aviso')">+ Publicar mi aviso</button></div>
+    </div>
+
+    <div class="sidebar-box">
+      <div class="ad-widget" style="background:linear-gradient(135deg,#1b5fc8,#0d3d8a);">
+        <div class="ad-widget-inner" style="color:#fff;padding:18px;">
+          <div style="font-size:28px;margin-bottom:5px;">📢</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:5px;">¿Tu negocio en TezLap?</div>
+          <div style="font-size:11px;opacity:.8;margin-bottom:9px;line-height:1.5;">Llega a ciudadanos que evitan zonas saturadas y buscan alternativas cercanas.</div>
+          <button class="btn" style="background:#fff;color:var(--blue);font-size:10px;padding:6px 14px;" onclick="openModal('publicar')">Ver tarifas</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Directorio Publicitario -->
+<div class="pub-section" id="publicidad">
+  <div class="pub-inner">
+    <div class="section-label"><span>Directorio de negocios locales · Teziutlán</span><a href="#" onclick="openModal('publicar')">Registrar mi negocio →</a></div>
+    <div class="pub-grid">
+      <div class="pub-card">
+        <div class="pub-card-header">
+          <div class="pub-icon" style="background:#eef6ee;">🛍️</div>
+          <div><div class="pub-card-name">Abarrotes El Pino</div><div class="pub-card-cat">Comercio · Zona Centro</div></div>
+        </div>
+        <div class="pub-card-body">Tienda de abarrotes con más de 20 años en Teziutlán. Entrega a domicilio disponible para evitar desplazamientos en horas pico. Precios competitivos y surtido completo.</div>
+        <div class="pub-card-footer"><span class="pub-contact">📞 776-234-5678</span><span class="pub-sponsored">Publicidad</span></div>
+      </div>
+      <div class="pub-card">
+        <div class="pub-card-header">
+          <div class="pub-icon" style="background:#fff8e6;">⚕️</div>
+          <div><div class="pub-card-name">Consultorio Dr. Reyes</div><div class="pub-card-cat">Salud · Plaza Cívica</div></div>
+        </div>
+        <div class="pub-card-body">Consultas generales y medicina familiar. Ubicado en zona de baja saturación. Citas con horario para evitar esperas. Atención de lunes a sábado, precio accesible.</div>
+        <div class="pub-card-footer"><span class="pub-contact">📱 776-800-1122</span><span class="pub-sponsored">Publicidad</span></div>
+      </div>
+      <div class="pub-card">
+        <div class="pub-card-header">
+          <div class="pub-icon" style="background:#eef2fb;">🎒</div>
+          <div><div class="pub-card-name">Papelería y Copias Fénix</div><div class="pub-card-cat">Servicios · Zona Escolar Norte</div></div>
+        </div>
+        <div class="pub-card-body">Impresiones, copias y papelería escolar. Servicio rápido sin filas. A 2 cuadras de la zona escolar en área de flujo moderado. Precios especiales para estudiantes.</div>
+        <div class="pub-card-footer"><span class="pub-contact">📞 776-333-9900</span><span class="pub-sponsored">Publicidad</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sobre TezLap -->
+<div class="about-section" id="nosotros">
+  <div class="about-inner">
+    <div class="about-text">
+      <h2>¿Qué es TezLap?</h2>
+      <p>TezLap es una plataforma digital innovadora que ofrece información basada en datos reales obtenidos de la comunidad de Teziutlán. Permite conocer los niveles de saturación en zonas con comercio ambulante y tomar decisiones más informadas sobre movilidad.</p>
+      <p>Integra un sistema interactivo que combina estadísticas locales, mapa dinámico y participación ciudadana, donde los usuarios comparten opiniones, recomendaciones, avisos y contenido relevante. TezLap no busca eliminar el comercio ambulante, sino mejorar su convivencia con el espacio público.</p>
+      <p>Un proyecto del Equipo 1 sustentado en la jerarquía de necesidades de Maslow, la teoría de Herzberg y el comportamiento planificado de Ajzen — transformando datos en soluciones prácticas para la vida cotidiana.</p>
+      <div style="margin-top:18px;display:flex;gap:10px;">
+        <button class="btn btn-primary" onclick="openModal('reporte')">Reportar zona ahora</button>
+        <button class="btn btn-outline" onclick="openModal('suscribir')">Suscribirse</button>
+      </div>
+    </div>
+    <div class="about-stats">
+      <div class="about-stat"><div class="num">183</div><div class="lbl">Encuestas aplicadas</div></div>
+      <div class="about-stat"><div class="num">77%</div><div class="lbl">Reportan impacto negativo</div></div>
+      <div class="about-stat"><div class="num">3</div><div class="lbl">Zonas monitoreadas</div></div>
+      <div class="about-stat"><div class="num">6</div><div class="lbl">Pasos en arquitectura de servicio</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Publicar -->
+<div class="submit-section">
+  <div class="submit-inner">
+    <div class="submit-header"><h2>Participa en TezLap</h2><p>Eres parte de la solución — reporta, publica y conecta con tu comunidad en Teziutlán</p></div>
+    <div class="submit-card" onclick="openModal('reporte')">
+      <div class="submit-icon">🗺️</div>
+      <div class="submit-title">Reportar saturación</div>
+      <div class="submit-desc">¿Detectaste aglomeración en alguna zona? Reporta en tiempo real para que otros ciudadanos tomen mejores decisiones de movilidad.</div>
+      <div class="submit-price">Gratuito · Participación ciudadana</div>
+    </div>
+    <div class="submit-card" onclick="openModal('publicar')">
+      <div class="submit-icon">📣</div>
+      <div class="submit-title">Publicar anuncio</div>
+      <div class="submit-desc">Anuncia tu negocio o servicio. Llega a ciudadanos de Teziutlán que buscan alternativas a las zonas saturadas.</div>
+      <div class="submit-price">Desde $300/semana</div>
+    </div>
+    <div class="submit-card" onclick="openModal('aviso')">
+      <div class="submit-icon">📌</div>
+      <div class="submit-title">Publicar aviso</div>
+      <div class="submit-desc">Comparte información comunitaria, ventas, empleos o eventos relevantes para los habitantes de la zona.</div>
+      <div class="submit-price">Gratis · Premium desde $80</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div>
+        <div class="footer-logo">Tez<span>Lap</span></div>
+        <div class="footer-tagline">Conectando datos, creando contexto</div>
+        <div class="footer-desc">Plataforma ciudadana digital para Teziutlán, Puebla. Información sobre saturación de zonas de comercio ambulante, directorio de negocios locales y avisos comunitarios. Proyecto Equipo 1.</div>
+      </div>
+      <div class="footer-col">
+        <h4>Plataforma</h4>
+        <a href="#saturacion">Saturación de zonas</a>
+        <a href="#noticias">Noticias</a>
+        <a href="#publicidad">Directorio</a>
+        <a href="#avisos">Avisos</a>
+        <a href="#nosotros">Sobre TezLap</a>
+      </div>
+      <div class="footer-col">
+        <h4>Participar</h4>
+        <a href="#" onclick="openModal('reporte')">Reportar saturación</a>
+        <a href="#" onclick="openModal('publicar')">Publicar anuncio</a>
+        <a href="#" onclick="openModal('aviso')">Subir aviso</a>
+        <a href="#" onclick="openModal('suscribir')">Suscribirse</a>
+        <a href="#" onclick="openModal('contacto')">Contacto</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 TezLap · Equipo 1 · Teziutlán, Puebla</span>
+      <div><a href="#">Privacidad</a><a href="#">Términos</a><a href="#">Tarifas</a></div>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="modal-title">TezLap</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const forms = {
+  reporte: {
+    title: 'Reportar zona de saturación',
+    html: `
+      <div class="form-row"><label>Zona / lugar</label><select><option>Mercado Hidalgo</option><option>Centro — Av. Principal</option><option>Plaza Cívica</option><option>Zona Escolar Norte</option><option>Mercado de Artesanías</option><option>Otra zona...</option></select></div>
+      <div class="form-row form-row-grid">
+        <div><label>Nivel de saturación</label><select><option>🔴 Alta — muy congestionado</option><option>🟡 Media — moderado</option><option>🟢 Baja — flujo normal</option></select></div>
+        <div><label>Hora del reporte</label><input type="time" value="10:00"></div>
+      </div>
+      <div class="form-row"><label>Comentario (opcional)</label><textarea placeholder="Describe lo que observas: bloqueo de banqueta, filas largas, etc."></textarea></div>
+      <div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="confirmSend()">Enviar reporte</button></div>`
+  },
+  publicar: {
+    title: 'Publicar anuncio en TezLap',
+    html: `
+      <div class="form-row"><label>Nombre del negocio</label><input type="text" placeholder="Ej: Farmacia Central Teziutlán"></div>
+      <div class="form-row form-row-grid">
+        <div><label>Categoría</label><select><option>Alimentos y bebidas</option><option>Salud</option><option>Comercio</option><option>Servicios</option><option>Educación</option><option>Inmuebles</option></select></div>
+        <div><label>Formato</label><select><option>Banner lateral</option><option>Banner principal</option><option>Directorio</option><option>Aviso clasificado</option></select></div>
+      </div>
+      <div class="form-row"><label>Mensaje del anuncio</label><textarea placeholder="¿Qué quieres comunicar a los usuarios de TezLap?"></textarea></div>
+      <div class="form-row form-row-grid">
+        <div><label>Teléfono / WhatsApp</label><input type="text" placeholder="776-000-0000"></div>
+        <div><label>Correo electrónico</label><input type="email" placeholder="negocio@correo.com"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="confirmSend()">Enviar solicitud</button></div>`
+  },
+  aviso: {
+    title: 'Publicar aviso clasificado',
+    html: `
+      <div class="form-row form-row-grid">
+        <div><label>Categoría</label><select><option>Comercio local</option><option>Empleo</option><option>Inmuebles</option><option>Servicios</option><option>Comunidad</option><option>Venta</option></select></div>
+        <div><label>Precio (opcional)</label><input type="text" placeholder="Ej: $500 o Gratis"></div>
+      </div>
+      <div class="form-row"><label>Título del aviso</label><input type="text" placeholder="Ej: Se renta local en zona de bajo tráfico"></div>
+      <div class="form-row"><label>Descripción</label><textarea placeholder="Detalla tu aviso..."></textarea></div>
+      <div class="form-row form-row-grid">
+        <div><label>Teléfono</label><input type="text" placeholder="776-000-0000"></div>
+        <div><label>Correo</label><input type="email" placeholder="correo@ejemplo.com"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="confirmSend()">Publicar aviso</button></div>`
+  },
+  suscribir: {
+    title: 'Suscribirse a TezLap',
+    html: `
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.65;">Recibe alertas de saturación, nuevos avisos y novedades de la comunidad de Teziutlán directo en tu correo.</p>
+      <div class="form-row"><label>Nombre</label><input type="text" placeholder="Tu nombre"></div>
+      <div class="form-row"><label>Correo electrónico</label><input type="email" placeholder="correo@ejemplo.com"></div>
+      <div class="form-row"><label>Alertas de interés</label><select><option>Todas las alertas</option><option>Solo saturación de zonas</option><option>Solo avisos y clasificados</option><option>Solo directorio de negocios</option></select></div>
+      <div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="confirmSend()">Suscribirme gratis</button></div>`
+  },
+  contacto: {
+    title: 'Contacto · TezLap',
+    html: `
+      <div class="form-row form-row-grid">
+        <div><label>Nombre</label><input type="text" placeholder="Tu nombre"></div>
+        <div><label>Teléfono</label><input type="text" placeholder="776-000-0000"></div>
+      </div>
+      <div class="form-row"><label>Correo</label><input type="email" placeholder="correo@ejemplo.com"></div>
+      <div class="form-row"><label>Mensaje</label><textarea placeholder="¿En qué podemos ayudarte?"></textarea></div>
+      <div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="confirmSend()">Enviar</button></div>`
+  }
+};
+function openModal(type) {
+  const f = forms[type]; if (!f) return;
+  document.getElementById('modal-title').textContent = f.title;
+  document.getElementById('modal-body').innerHTML = f.html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function confirmSend() {
+  document.getElementById('modal-body').innerHTML = `
+    <div style="text-align:center;padding:22px 0 8px;">
+      <div style="font-size:46px;margin-bottom:12px;">✅</div>
+      <div style="font-family:var(--serif);font-size:21px;font-weight:700;margin-bottom:8px;">¡Enviado con éxito!</div>
+      <p style="font-size:13.5px;color:var(--muted);line-height:1.65;">Tu solicitud fue recibida. El equipo TezLap se pondrá en contacto a la brevedad.</p>
+      <button class="btn btn-primary" style="margin-top:18px;" onclick="closeModal()">Cerrar</button>
+    </div>`;
+}
+document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+</script>
+</body>
+</html>
